@@ -180,7 +180,7 @@ const Flux = {
     this.vif = Date.now(); const touche = () => this.vif = Date.now(); e.addEventListener('pointerdown', touche); 
     const h = setInterval(() => { if (!document.hidden && (Date.now() - this.vif < 9e4 || this.actif)) { note(0, 5); garde(); } }, 5000);
     let ok = true;
-    try { await f(); } catch (x) { ok = false; if (x !== QUITTE) { console.error(x); toast('Un problème est survenu. Ta progression est gardée.'); } }
+    try { await f(); } catch (x) { ok = false; if (x !== QUITTE) { console.error(x); toast('Un problème est survenu. Tes mots et tes étapes finies sont gardés.'); } }
     clearInterval(h); tais(); if (magneto) magneto.stop(); if (recoEnCours) recoEnCours.abort(); if (lecteur) lecteur.pause(); this.actif = false;
     fermePop(); e.remove(); $('#app').inert = $('#nav').inert = false; this.ouvert = false; this.rejette = null; garde();
     if (history.state && history.state.flux) { this.retourne = Date.now(); history.back(); }
@@ -191,9 +191,10 @@ const Flux = {
   montre(h, pied = '') { fermePop(); $('#flow .fb>div').innerHTML = h; $('#flow .ff').innerHTML = pied; $('#flow .fb').scrollTop = 0; },
   /* attend une valeur ; quitter la séance rejette l'attente */
   attend(f) { return new Promise((ok, ko) => { if (this.coupe) { this.coupe = false; return ko(QUITTE); } this.rejette = ko; f(v => { if (this.rejette === ko) this.rejette = null; ok(v); }); }); },
-  clic(zone = '#flow') { return this.attend(ok => { const z = $(zone); const h = e => { const b = e.target.closest('[data-v]'); if (b && !b.disabled) { z.removeEventListener('click', h); ok(b.dataset.v); } }; z.addEventListener('click', h); }); },
+  /* un toucher ne sert qu'une fois (e.pris) : sans cela, celui qui ferme un écran répondrait aussi au suivant en remontant dans la page */
+  clic(zone = '#flow') { return this.attend(ok => { const z = $(zone); const h = e => { const b = e.target.closest('[data-v]'); if (b && !b.disabled && !e.pris) { e.pris = true; z.removeEventListener('click', h); ok(b.dataset.v); } }; z.addEventListener('click', h); }); },
   /* comme clic, mais rend null au bout de ms millisecondes (0 : pas de limite) */
-  clicAvant(ms, zone = '#flow') { return this.attend(ok => { const z = $(zone); let t = 0; const fin = v => { clearTimeout(t); z.removeEventListener('click', h); ok(v); }, h = e => { const b = e.target.closest('[data-v]'); if (b && !b.disabled) fin(b.dataset.v); }; z.addEventListener('click', h); if (ms) t = setTimeout(() => fin(null), ms); }); }
+  clicAvant(ms, zone = '#flow') { return this.attend(ok => { const z = $(zone); let t = 0; const fin = v => { clearTimeout(t); z.removeEventListener('click', h); ok(v); }, h = e => { const b = e.target.closest('[data-v]'); if (b && !b.disabled && !e.pris) { e.pris = true; fin(b.dataset.v); } }; z.addEventListener('click', h); if (ms) t = setTimeout(() => fin(null), ms); }); }
 };
 window.addEventListener('popstate', () => { if (Flux.retourne && Date.now() - Flux.retourne < 700) { Flux.retourne = 0; return; } if (Flux.ouvert) Flux.quitte(); });
 const bouton = (t, v = 'ok', c = '') => `<button class="btn ${c}" data-v="${v}">${t}</button>`;

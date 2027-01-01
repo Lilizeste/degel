@@ -1,6 +1,6 @@
 'use strict';
 /* Les pages : Aujourd'hui, Fleuve, Lire, Moi, et l'accueil. */
-const VERSION = '1.1';
+const VERSION = '1.1.1';
 const app = $('#app');
 const theme = () => { const n = S.cfg.th === 'n' || (S.cfg.th === 'auto' && matchMedia('(prefers-color-scheme: dark)').matches); document.documentElement.dataset.t = n ? 'n' : 'j'; $('meta[name=theme-color]').content = n ? '#0b1a21' : '#f3f6f7'; };
 matchMedia('(prefers-color-scheme: dark)').addEventListener('change', () => { theme(); rend(); });

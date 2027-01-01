@@ -34,13 +34,24 @@ async function fais(id) {
   const ok = await Flux.lance(async () => {
     /* les étapes s'enchaînent sans repasser par l'accueil, tant qu'on le souhaite */
     for (let e = id; e;) {
-      Flux.etape = e; Flux.choix = null; await F[e](); fini(e);
+      Flux.etape = e; Flux.choix = null; await essaie(F[e]); fini(e);
       if (fete() && Flux.choix !== 'pause') { Flux.etape = null; await finJour(); return; }
       e = Flux.choix === 'suite' ? enchaine() : null;
     }
   });
   if (ok && Flux.choix === 'suite' && prochaine() === 'monde' && !finie()) location.hash = '#monde';
   rend(); return ok;
+}
+/* si une étape tombe en panne, on n'y reste jamais coincé : la recommencer, ou la compter comme faite */
+async function essaie(f) {
+  for (;;) {
+    try { return await f(); } catch (x) {
+      if (x === QUITTE) throw x;
+      console.error(x); arrete(); Flux.actif = false;
+      Flux.montre(`<div class="mil"><h1>Cette étape s'est interrompue</h1><p>C'est une erreur de Dégel, pas la tienne. Si tu étais arrivée au bout, compte-la comme faite.</p><p class="s">Détail à transmettre : ${esc(VERSION + ', ' + S.w + '.' + S.d + ' ' + Flux.etape + ', ' + (x && x.message || x))}</p></div>`, bouton('Compter comme faite', 'faite') + bouton('Recommencer l\'étape', 'encore', 'b2'));
+      if (await Flux.clic() === 'faite') { Flux.choix = 'suite'; return; }
+    }
+  }
 }
 function fini(e) { if (!S.fait.includes(e)) S.fait.push(e); if (finie()) S.jour = S.jour || jour(); garde(); }
 const fete = () => finie() && S.fete !== S.w * 10 + S.d;
@@ -101,6 +112,8 @@ async function bravo(t, s, h = '', encore = 0) {
   const pas = e && l.length > 1 ? `<div class="pas" role="img" aria-label="${l.filter(x => S.fait.includes(x)).length} étapes sur ${l.length}">${l.map(x => `<i class="${S.fait.includes(x) ? 'ok' : x === n ? 'now' : ''}">${ic(S.fait.includes(x) ? 'ok' : x)}</i>`).join('')}</div>` : '';
   Flux.montre(`<div class="mil"><h1>${t}</h1><p>${s}</p>${h}${pas}</div>`,
     (e && fete() ? bouton('Finir la journée', 'suite') : n ? bouton(`Suite : ${ETAPES[n].t.toLowerCase()}, ${ETAPES[n].m()} min`, 'suite') : bouton('Terminer', 'stop')) + (encore || n ? `<div class="duo2">${encore ? bouton('Rejouer', 'encore', 'b2') : ''}${n ? bouton('Faire une pause', 'pause', 'b2') : ''}</div>` : ''));
+  /* à la fin d'un jeu rapide, un toucher de trop ne doit pas relancer la partie */
+  if (encore) { const z = $('#flow .ff'); z.style.pointerEvents = 'none'; setTimeout(() => z.style.pointerEvents = '', 500); }
   return Flux.choix = await Flux.clic();
 }
 
